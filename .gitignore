@@ -1,0 +1,29 @@
+# Ambiente Virtual
+venv/
+env/
+.env
+
+# Cache do Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Arquivos locais do Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Pastas de Mídia e Arquivos Estáticos (Geralmente em Produção vão para um S3)
+media/
+staticfiles/
+
+# Configurações de IDE e Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Arquivos de Sistema Operacional
+.DS_Store
+Thumbs.db

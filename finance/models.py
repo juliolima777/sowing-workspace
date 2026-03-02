@@ -1,0 +1,109 @@
+import uuid
+from django.db import models
+
+class Usuario(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    nome = models.CharField(max_length=255)
+    email = models.EmailField(unique=True)
+    google_id = models.CharField(max_length=255, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.nome
+
+class Categoria(models.Model):
+    TIPO_CHOICES = [
+        ('RECEITA', 'Receita'),
+        ('DESPESA', 'Despesa'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    nome = models.CharField(max_length=100)
+    tipo = models.CharField(max_length=10, choices=TIPO_CHOICES)
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='categorias')
+
+    def __str__(self):
+        return self.nome
+
+class ContaBancaria(models.Model):
+    TIPO_CHOICES = [
+        ('CORRENTE', 'Corrente'),
+        ('POUPANCA', 'Poupança'),
+        ('INVESTIMENTO', 'Investimento'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    nome = models.CharField(max_length=100)
+    tipo = models.CharField(max_length=20, choices=TIPO_CHOICES)
+    saldo_atual = models.DecimalField(max_digits=19, decimal_places=4, default=0.0)
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='contas')
+
+    def __str__(self):
+        return f"{self.nome} - {self.tipo}"
+
+class CartaoCredito(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    nome = models.CharField(max_length=100)
+    limite = models.DecimalField(max_digits=19, decimal_places=4)
+    dia_fechamento = models.IntegerField()
+    dia_vencimento = models.IntegerField()
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='cartoes')
+
+    def __str__(self):
+        return self.nome
+
+class Fatura(models.Model):
+    STATUS_CHOICES = [
+        ('ABERTA', 'Aberta'),
+        ('FECHADA', 'Fechada'),
+        ('PAGA', 'Paga'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    mes_ano = models.CharField(max_length=7) # Ex: 2026-03
+    valor_total = models.DecimalField(max_digits=19, decimal_places=4, default=0.0)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='ABERTA')
+    cartao = models.ForeignKey(CartaoCredito, on_delete=models.CASCADE, related_name='faturas')
+
+    def __str__(self):
+        return f"Fatura {self.mes_ano} - {self.cartao.nome}"
+
+class ContratoParcelado(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    descricao = models.CharField(max_length=255)
+    valor_total = models.DecimalField(max_digits=19, decimal_places=4)
+    quantidade_parcelas = models.IntegerField()
+    data_contrato = models.DateField()
+    
+    # Opcionais (Nullable), conforme decidimos para Financiamentos vs Cartão
+    cartao = models.ForeignKey(CartaoCredito, on_delete=models.SET_NULL, null=True, blank=True, related_name='contratos')
+    conta = models.ForeignKey(ContaBancaria, on_delete=models.SET_NULL, null=True, blank=True, related_name='contratos')
+
+    def __str__(self):
+        return self.descricao
+
+class Transacao(models.Model):
+    TIPO_CHOICES = [
+        ('RECEITA', 'Receita'),
+        ('DESPESA', 'Despesa'),
+        ('TRANSFERENCIA', 'Transferência'),
+    ]
+    STATUS_CHOICES = [
+        ('PENDENTE', 'Pendente'),
+        ('EFETIVADA', 'Efetivada'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    descricao = models.CharField(max_length=255)
+    valor = models.DecimalField(max_digits=19, decimal_places=4)
+    data_transacao = models.DateField()
+    tipo = models.CharField(max_length=20, choices=TIPO_CHOICES)
+    status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='PENDENTE')
+    numero_parcela = models.IntegerField(null=True, blank=True)
+    
+    # Chaves Estrangeiras (Muitas são opcionais dependendo da regra de negócio)
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='transacoes')
+    categoria = models.ForeignKey(Categoria, on_delete=models.RESTRICT, related_name='transacoes')
+    conta = models.ForeignKey(ContaBancaria, on_delete=models.CASCADE, null=True, blank=True, related_name='transacoes')
+    fatura = models.ForeignKey(Fatura, on_delete=models.CASCADE, null=True, blank=True, related_name='transacoes')
+    contrato_parcelado = models.ForeignKey(ContratoParcelado, on_delete=models.CASCADE, null=True, blank=True, related_name='transacoes_filhas')
+
+    def __str__(self):
+        return f"{self.descricao} - R$ {self.valor}"
