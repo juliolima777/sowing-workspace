@@ -79,6 +79,30 @@ class ContratoParcelado(models.Model):
     def __str__(self):
         return self.descricao
 
+class LancamentoRecorrente(models.Model):
+    FREQUENCIA_CHOICES = [
+        ('MENSAL', 'Mensal'),
+        ('SEMANAL', 'Semanal'),
+        ('ANUAL', 'Anual'),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    descricao = models.CharField(max_length=255)
+    valor = models.DecimalField(max_digits=19, decimal_places=4)
+    dia_vencimento = models.IntegerField() # Ex: 5 (todo dia 5)
+    frequencia = models.CharField(max_length=15, choices=FREQUENCIA_CHOICES, default='MENSAL')
+    ativo = models.BooleanField(default=True)
+    
+    # Chaves estrangeiras
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='recorrencias')
+    categoria = models.ForeignKey(Categoria, on_delete=models.RESTRICT, related_name='recorrencias')
+    
+    # Opcionais: Pode ser débito em conta (Condomínio) ou no cartão (Netflix)
+    conta = models.ForeignKey(ContaBancaria, on_delete=models.CASCADE, null=True, blank=True, related_name='recorrencias')
+    cartao = models.ForeignKey(CartaoCredito, on_delete=models.CASCADE, null=True, blank=True, related_name='recorrencias')
+
+    def __str__(self):
+        return f"{self.descricao} ({self.frequencia})"
+
 class Transacao(models.Model):
     TIPO_CHOICES = [
         ('RECEITA', 'Receita'),
@@ -104,6 +128,7 @@ class Transacao(models.Model):
     conta = models.ForeignKey(ContaBancaria, on_delete=models.CASCADE, null=True, blank=True, related_name='transacoes')
     fatura = models.ForeignKey(Fatura, on_delete=models.CASCADE, null=True, blank=True, related_name='transacoes')
     contrato_parcelado = models.ForeignKey(ContratoParcelado, on_delete=models.CASCADE, null=True, blank=True, related_name='transacoes_filhas')
+    recorrencia = models.ForeignKey(LancamentoRecorrente, on_delete=models.SET_NULL, null=True, blank=True, related_name='transacoes_geradas')
 
     def __str__(self):
         return f"{self.descricao} - R$ {self.valor}"
