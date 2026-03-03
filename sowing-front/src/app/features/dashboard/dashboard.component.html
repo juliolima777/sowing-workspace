@@ -1,0 +1,63 @@
+<div class="dashboard-container">
+  <header>
+    <h1>Sowing 🌱</h1>
+    <p>Seu fluxo de caixa projetado</p>
+  </header>
+
+  <section class="transactions-card">
+    <div class="card-header">
+      <h2>Lançamentos</h2>
+      <button class="btn-primary" (click)="mostrarFormulario = !mostrarFormulario">
+        {{ mostrarFormulario ? 'Cancelar' : '+ Novo Lançamento' }}
+      </button>
+    </div>
+
+    @if (mostrarFormulario) {
+      <div class="form-container">
+        <input type="text" [(ngModel)]="novaTransacao.descricao" placeholder="Descrição (ex: Padaria)">
+        <input type="number" [(ngModel)]="novaTransacao.valor" placeholder="Valor (R$)">
+        <input type="date" [(ngModel)]="novaTransacao.data_transacao">
+        
+        <select [(ngModel)]="novaTransacao.tipo">
+          <option value="DESPESA">Despesa</option>
+          <option value="RECEITA">Receita</option>
+        </select>
+        
+        <button class="btn-success" (click)="salvarTransacao()">Salvar Lançamento</button>
+      </div>
+    }
+
+    @if (transacoes && transacoes.length > 0) {
+      <table class="table">
+      <thead>
+          <tr>
+            <th>Data</th>
+            <th>Descrição</th>
+            <th>Tipo</th>
+            <th>Status</th>
+            <th>Valor</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (transacao of transacoes; track transacao.id) {
+            <tr>
+              <td>{{ transacao.data_transacao | date:'dd/MM/yyyy' }}</td>
+              <td>{{ transacao.descricao }}</td>
+              <td>
+                <span class="badge" [ngClass]="{'receita': transacao.tipo === 'RECEITA', 'despesa': transacao.tipo === 'DESPESA'}">
+                  {{ transacao.tipo }}
+                </span>
+              </td>
+              <td>{{ transacao.status }}</td>
+              <td [ngClass]="{'positivo': transacao.tipo === 'RECEITA', 'negativo': transacao.tipo === 'DESPESA'}">
+                {{ transacao.tipo === 'RECEITA' ? '+' : '-' }} R$ {{ transacao.valor }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="loading">Nenhuma transação encontrada...</p>
+    }
+  </section>
+</div>
