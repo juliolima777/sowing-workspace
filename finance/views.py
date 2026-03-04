@@ -1,6 +1,6 @@
 from rest_framework import viewsets
-from .models import Transacao, LancamentoRecorrente
-from .serializers import TransacaoSerializer, LancamentoRecorrenteSerializer
+from .models import Transacao, LancamentoRecorrente, ContratoParcelado
+from .serializers import TransacaoSerializer, LancamentoRecorrenteSerializer, ContratoParceladoSerializer
 from .services import TransactionService
 
 class TransacaoViewSet(viewsets.ModelViewSet):
@@ -28,3 +28,20 @@ class LancamentoRecorrenteViewSet(viewsets.ModelViewSet):
         
         # 2. Aciona o serviço para gerar o fluxo de caixa futuro!
         TransactionService.gerar_transacoes_futuras(recorrencia_salva, meses_projecao=12)
+
+class ContratoViewSet(viewsets.ModelViewSet):
+    # 3. Atualize o nome do Model e do Serializer aqui
+    queryset = ContratoParcelado.objects.all()
+    serializer_class = ContratoParceladoSerializer
+
+    def perform_create(self, serializer):
+        """
+        Intercepta a criação da compra parcelada.
+        """
+        # 1. Salva a "Capa" do Contrato no banco de dados
+        contrato_salvo = serializer.save()
+        usuario_id = self.request.data.get('usuario')
+        categoria_id = self.request.data.get('categoria')
+        
+        # 2. Aciona o cérebro para gerar as N prestações!
+        TransactionService.gerar_parcelas_contrato(contrato_salvo, usuario_id, categoria_id)

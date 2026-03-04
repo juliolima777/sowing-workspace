@@ -11,6 +11,8 @@ export class TransactionService {
   
   // URL da nossa API Django que está rodando no Docker/Localhost
   private apiUrl = 'http://localhost:8000/api/transactions/';
+  private recorrenciaUrl = 'http://localhost:8000/api/recorrencias/';
+  private contratoUrl = 'http://localhost:8000/api/contratos/';
 
   constructor() { }
 
@@ -23,4 +25,15 @@ export class TransactionService {
   createTransaction(transaction: any): Observable<Transaction> {
     return this.http.post<Transaction>(this.apiUrl, transaction);
   }
+
+  // Envia a assinatura para o Django
+  createRecorrencia(recorrencia: any): Observable<any> {
+    return this.http.post<any>(this.recorrenciaUrl, recorrencia);
+  }
+
+// Envia o parcelamento para o Django
+  createContrato(contrato: any): Observable<any> {
+    return this.http.post<any>(this.contratoUrl, contrato);
+  }
+
 }
