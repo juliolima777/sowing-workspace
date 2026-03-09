@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Transaction } from '../models/transaction.model';
 
@@ -17,8 +17,12 @@ export class TransactionService {
   constructor() { }
 
   // Método para buscar todas as transações
-  getTransactions(): Observable<Transaction[]> {
-    return this.http.get<Transaction[]>(this.apiUrl);
+  getTransactions(mes: number, ano: number): Observable<Transaction[]> {
+    let params = new HttpParams()
+      .set('month', mes.toString())
+      .set('year', ano.toString());
+    
+    return this.http.get<Transaction[]>(this.apiUrl, { params });
   }
 
   //Envia os dados do formulário para o Django
@@ -34,6 +38,15 @@ export class TransactionService {
 // Envia o parcelamento para o Django
   createContrato(contrato: any): Observable<any> {
     return this.http.post<any>(this.contratoUrl, contrato);
+  }
+
+  updateTransaction(id: string, dados: any): Observable<any> {
+    // Usamos o PATCH porque queremos atualizar apenas o campo 'status', e não a transação inteira
+    return this.http.patch<any>(`${this.apiUrl}${id}/`, dados);
+  }
+
+  deleteTransaction(id: string): Observable<any> {
+    return this.http.delete<any>(`${this.apiUrl}${id}/`);
   }
 
 }

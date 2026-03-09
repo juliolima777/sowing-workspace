@@ -4,6 +4,39 @@
     <p>Seu fluxo de caixa projetado</p>
   </header>
 
+  <div class="filter-bar" style="display: flex; gap: 10px; margin-bottom: 20px; align-items: center; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+    <span style="font-weight: bold; color: #34495e;">📅 Visão de:</span>
+    
+    <select [(ngModel)]="mesSelecionado" (change)="mudarFiltro()" style="padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1;">
+      @for (mes of meses; track mes.valor) {
+        <option [value]="mes.valor">{{ mes.nome }}</option>
+      }
+    </select>
+
+    <select [(ngModel)]="anoSelecionado" (change)="mudarFiltro()" style="padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1;">
+      @for (ano of anos; track ano) {
+        <option [value]="ano">{{ ano }}</option>
+      }
+    </select>
+  </div>
+
+  <section class="summary-cards">
+    <div class="card receita-card">
+      <h3>Receitas</h3>
+      <p class="valor">{{ totalReceitas | currency:'BRL':'symbol':'1.2-2' }}</p>
+    </div>
+    
+    <div class="card despesa-card">
+      <h3>Despesas</h3>
+      <p class="valor">{{ totalDespesas | currency:'BRL':'symbol':'1.2-2' }}</p>
+    </div>
+    
+    <div class="card saldo-card" [ngClass]="{'positivo': saldoProjetado >= 0, 'negativo': saldoProjetado < 0}">
+      <h3>Saldo Projetado</h3>
+      <p class="valor">{{ saldoProjetado | currency:'BRL':'symbol':'1.2-2' }}</p>
+    </div>
+  </section>
+
   <section class="transactions-card">
     <div class="card-header">
       <h2>Lançamentos</h2>
@@ -14,7 +47,8 @@
 
     @if (mostrarFormulario) {
       <div class="form-container">
-        <input type="text" [(ngModel)]="novaTransacao.descricao" placeholder="Descrição (ex: Televisão)">
+        
+        <input type="text" [(ngModel)]="novaTransacao.descricao" placeholder="Descrição (ex: Padaria, Televisão)">
         <input type="number" [(ngModel)]="novaTransacao.valor" placeholder="Valor (R$)">
         
         <select [(ngModel)]="novaTransacao.tipo">
@@ -22,20 +56,22 @@
           <option value="RECEITA">Receita</option>
         </select>
 
-        <div class="tipo-lancamento-container" style="grid-column: span 2; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0;">
-          <label style="font-weight: 600; color: #34495e; display: block; margin-bottom: 5px;">Modo de Lançamento:</label>
-          <select [(ngModel)]="tipoLancamento" style="width: 100%; border-color: #4f46e5; background-color: #e0e7ff; font-weight: bold;">
-            <option value="UNICO">📄 Compra Única (ex: Padaria, Restaurante)</option>
-            <option value="RECORRENTE">🔁 Assinatura Fixa (ex: Netflix, Ginásio)</option>
-            <option value="PARCELADO">💳 Compra a Prestações (ex: TV em 10x)</option>
-          </select>
-        </div>
+        @if (!idEmEdicao) {
+          <div class="tipo-lancamento-container" style="grid-column: span 2; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0;">
+            <label style="font-weight: 600; color: #34495e; display: block; margin-bottom: 5px;">Modo de Lançamento:</label>
+            <select [(ngModel)]="tipoLancamento" style="width: 100%; border-color: #4f46e5; background-color: #e0e7ff; font-weight: bold;">
+              <option value="UNICO">📄 Compra Única (ex: Padaria, Restaurante)</option>
+              <option value="RECORRENTE">🔁 Assinatura Fixa (ex: Netflix, Ginásio)</option>
+              <option value="PARCELADO">💳 Compra a Prestações (ex: TV em 10x)</option>
+            </select>
+          </div>
+        }
 
-        @if (tipoLancamento === 'UNICO') {
+        @if (tipoLancamento === 'UNICO' || idEmEdicao) {
           <input type="date" [(ngModel)]="novaTransacao.data_transacao" style="grid-column: span 2;">
         }
 
-        @if (tipoLancamento === 'RECORRENTE') {
+        @if (tipoLancamento === 'RECORRENTE' && !idEmEdicao) {
           <input type="number" [(ngModel)]="novaTransacao.dia_vencimento" placeholder="Dia do vencimento (ex: 5)">
           <select [(ngModel)]="novaTransacao.frequencia">
             <option value="MENSAL">Mensal</option>
@@ -44,12 +80,14 @@
           </select>
         }
 
-        @if (tipoLancamento === 'PARCELADO') {
+        @if (tipoLancamento === 'PARCELADO' && !idEmEdicao) {
           <input type="number" [(ngModel)]="novaTransacao.numero_parcelas" placeholder="Nº de Prestações (ex: 12)">
           <input type="date" [(ngModel)]="novaTransacao.data_transacao" placeholder="Data da 1ª prestação">
         }
         
-        <button class="btn-success" (click)="salvarTransacao()">Guardar Lançamento</button>
+        <button class="btn-success" (click)="salvarTransacao()">
+          {{ idEmEdicao ? 'Salvar Alterações' : 'Guardar Lançamento' }}
+        </button>
       </div>
     }
 
@@ -62,11 +100,12 @@
             <th>Tipo</th>
             <th>Status</th>
             <th>Valor</th>
+            <th>Ações</th>
           </tr>
         </thead>
         <tbody>
           @for (transacao of transacoes; track transacao.id) {
-            <tr>
+            <tr [ngStyle]="{'opacity': transacao.status === 'EFETIVADA' ? '0.6' : '1'}">
               <td>{{ transacao.data_transacao | date:'dd/MM/yyyy' }}</td>
               <td>{{ transacao.descricao }}</td>
               <td>
@@ -74,10 +113,27 @@
                   {{ transacao.tipo }}
                 </span>
               </td>
-              <td>{{ transacao.status }}</td>
+              <td [ngStyle]="{'color': transacao.status === 'EFETIVADA' ? '#10b981' : '#f59e0b', 'font-weight': 'bold'}">
+                {{ transacao.status }}
+              </td>
               <td [ngClass]="{'positivo': transacao.tipo === 'RECEITA', 'negativo': transacao.tipo === 'DESPESA'}">
                 {{ transacao.tipo === 'RECEITA' ? '+' : '-' }} {{ transacao.valor | currency:'BRL':'symbol':'1.2-2' }}
               </td>
+              
+              <td>
+                <div class="action-buttons">
+                  <button class="btn-icon check" (click)="marcarComoPago(transacao)" title="Marcar como Pago/Pendente">
+                    {{ transacao.status === 'EFETIVADA' ? '✅' : '✔️' }}
+                  </button>
+                  <button class="btn-icon edit" (click)="editarTransacao(transacao)" title="Editar">
+                    ✏️
+                  </button>
+                  <button class="btn-icon delete" (click)="excluirTransacao(transacao.id)" title="Excluir">
+                    🗑️
+                  </button>
+                </div>
+              </td>
+              
             </tr>
           }
         </tbody>

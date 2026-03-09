@@ -11,9 +11,23 @@ class TransacaoViewSet(viewsets.ModelViewSet):
     - GET /api/transactions/{id}/ (Detalhar)
     - PUT /api/transactions/{id}/ (Atualizar)
     - DELETE /api/transactions/{id}/ (Deletar)
-    """
+    """    
     queryset = Transacao.objects.all()
     serializer_class = TransacaoSerializer
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        
+        # O Django olha se a URL tem ?month=X e ?year=Y
+        mes = self.request.query_params.get('month')
+        ano = self.request.query_params.get('year')
+        
+        if mes and ano:
+            # Filtra exatamente o mês e ano da data_transacao
+            queryset = queryset.filter(data_transacao__month=mes, data_transacao__year=ano)
+            
+        # Retorna ordenado pela data para a tabela ficar organizada
+        return queryset.order_by('data_transacao')
 
 class LancamentoRecorrenteViewSet(viewsets.ModelViewSet):
     queryset = LancamentoRecorrente.objects.all()
