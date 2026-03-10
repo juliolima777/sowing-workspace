@@ -5,13 +5,16 @@ class TransacaoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Transacao
         fields = '__all__' 
+        read_only_fields = ['usuario']
 
 class LancamentoRecorrenteSerializer(serializers.ModelSerializer):
     class Meta:
         model = LancamentoRecorrente
         fields = '__all__'
+        read_only_fields = ['usuario']
 
 class ContratoParceladoSerializer(serializers.ModelSerializer):
     class Meta:
         model = ContratoParcelado
         fields = '__all__'
+        read_only_fields = ['usuario']

@@ -1,8 +1,9 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TransactionService } from '../../core/services/transaction.service';
 import { Transaction } from '../../core/models/transaction.model';
+import { Chart } from 'chart.js/auto';
 
 @Component({
   selector: 'app-dashboard',
@@ -14,6 +15,7 @@ import { Transaction } from '../../core/models/transaction.model';
 
 export class DashboardComponent implements OnInit {
   private transactionService = inject(TransactionService);
+  private cdr = inject(ChangeDetectorRef);
   
   transacoes: Transaction[] = [];
   mostrarFormulario = false;
@@ -53,6 +55,8 @@ export class DashboardComponent implements OnInit {
   totalDespesas: number = 0;
   saldoProjetado: number = 0;
 
+  graficoResumo: any; //Instância do Gráfico
+
   ngOnInit(): void {
     this.carregarTransacoes();
   }
@@ -66,27 +70,62 @@ export class DashboardComponent implements OnInit {
       error: (erro) => console.error('Erro ao buscar transações', erro)
     });
   }
+
   mudarFiltro() {
     this.carregarTransacoes();
   }
 
   calcularResumo() {
-    // Zeramos os valores antes de somar
+    // 1. Zera tudo antes de começar
     this.totalReceitas = 0;
     this.totalDespesas = 0;
+    this.saldoProjetado = 0;
 
+    // 2. Faz a soma
     for (let transacao of this.transacoes) {
-      // O banco de dados manda o valor como texto (ex: "1200.00"), precisamos converter para Número
       const valor = Number(transacao.valor); 
-
       if (transacao.tipo === 'RECEITA') {
         this.totalReceitas += valor;
       } else if (transacao.tipo === 'DESPESA') {
         this.totalDespesas += valor;
       }
-    }    
+    }
     
+    // 3. Atualiza o saldo
     this.saldoProjetado = this.totalReceitas - this.totalDespesas;
+    this.cdr.detectChanges();
+
+    setTimeout(() => {
+      this.atualizarGrafico();
+    }, 10);
+  }
+
+  atualizarGrafico() {
+    if (this.graficoResumo) {
+      this.graficoResumo.destroy();
+    }
+
+    // Só desenha se tiver algum valor (para não ficar um círculo cinza feio)
+    if (this.totalReceitas === 0 && this.totalDespesas === 0) return;
+
+    this.graficoResumo = new Chart('canvasGrafico', {
+      type: 'doughnut', // Tipo Rosca
+      data: {
+        labels: ['Receitas', 'Despesas'],
+        datasets: [{
+          data: [this.totalReceitas, this.totalDespesas],
+          backgroundColor: ['#10b981', '#ef4444'], // Verde e Vermelho
+          hoverOffset: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom' }
+        }
+      }
+    });
   }
 
   marcarComoPago(transacao: any) {
@@ -141,10 +180,10 @@ export class DashboardComponent implements OnInit {
 
   salvarTransacao() {
     // "Roubando" os IDs temporariamente para o MVP
-    if (!this.novaTransacao.usuario && this.transacoes.length > 0) {
-      this.novaTransacao.usuario = this.transacoes[0].usuario;
+    if (!this.novaTransacao.categoria && this.transacoes.length > 0) {
       this.novaTransacao.categoria = this.transacoes[0].categoria;
     }
+    delete this.novaTransacao.usuario;
 
     if (this.idEmEdicao) {
       this.transactionService.updateTransaction(this.idEmEdicao, this.novaTransacao).subscribe({

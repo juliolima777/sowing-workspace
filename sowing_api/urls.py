@@ -17,7 +17,16 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenRefreshView,
+)
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('finance.urls')),
+    #Onde o Angular vai buscar o Login
+    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    # Uma rota extra caso o crachá vença e o Angular precise de um novo
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 ]
