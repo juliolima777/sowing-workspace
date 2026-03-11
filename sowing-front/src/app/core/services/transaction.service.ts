@@ -13,6 +13,7 @@ export class TransactionService {
   private apiUrl = 'http://localhost:8000/api/transactions/';
   private recorrenciaUrl = 'http://localhost:8000/api/recorrencias/';
   private contratoUrl = 'http://localhost:8000/api/contratos/';
+  private categoryUrl = 'http://localhost:8000/api/categories/';
 
   constructor() { }
 
@@ -23,6 +24,10 @@ export class TransactionService {
       .set('year', ano.toString());
     
     return this.http.get<Transaction[]>(this.apiUrl, { params });
+  }
+
+  getCategories(): Observable<any> {
+    return this.http.get<any>(this.categoryUrl);
   }
 
   //Envia os dados do formulário para o Django

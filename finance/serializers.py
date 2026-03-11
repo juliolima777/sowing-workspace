@@ -18,3 +18,18 @@ class ContratoParceladoSerializer(serializers.ModelSerializer):
         model = ContratoParcelado
         fields = '__all__'
         read_only_fields = ['usuario']
+
+class CategoriaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Categoria
+        fields = '__all__'
+
+class ContaBancariaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ContaBancaria
+        fields = '__all__'
+
+class CartaoCreditoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CartaoCredito
+        fields = '__all__'

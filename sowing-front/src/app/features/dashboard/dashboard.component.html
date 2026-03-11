@@ -66,6 +66,14 @@
           <option value="RECEITA">Receita</option>
         </select>
 
+        <select [(ngModel)]="novaTransacao.categoria">
+          <option [ngValue]="null" disabled>Selecione uma Categoria...</option>
+          
+          @for (cat of categorias; track cat.id) {
+            <option [value]="cat.id">{{ cat.nome }}</option>
+          }
+        </select>
+
         @if (!idEmEdicao) {
           <div class="tipo-lancamento-container" style="grid-column: span 2; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0;">
             <label style="font-weight: 600; color: #34495e; display: block; margin-bottom: 5px;">Modo de Lançamento:</label>

@@ -1,6 +1,6 @@
 from rest_framework import viewsets
-from .models import Transacao, LancamentoRecorrente, ContratoParcelado, Usuario
-from .serializers import TransacaoSerializer, LancamentoRecorrenteSerializer, ContratoParceladoSerializer
+from .models import Transacao, LancamentoRecorrente, ContratoParcelado, Usuario, Categoria, CartaoCredito, ContaBancaria
+from .serializers import CategoriaSerializer, TransacaoSerializer, LancamentoRecorrenteSerializer, ContratoParceladoSerializer, CartaoCreditoSerializer, ContaBancariaSerializer
 from .services import TransactionService
 
 class TransacaoViewSet(viewsets.ModelViewSet):
@@ -16,7 +16,7 @@ class TransacaoViewSet(viewsets.ModelViewSet):
     serializer_class = TransacaoSerializer
 
     def get_queryset(self):
-        queryset = super().get_queryset()
+        queryset = Transacao.objects.filter(usuario=self.request.user.usuario)
         
         # O Django olha se a URL tem ?month=X e ?year=Y
         mes = self.request.query_params.get('month')
@@ -32,7 +32,7 @@ class TransacaoViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         # O Django extrai o usuário do Token JWT e salva automaticamente!
         usuario_app = Usuario.objects.first()
-        serializer.save(usuario=usuario_app)
+        serializer.save(usuario=self.request.user.usuario)
 
 class LancamentoRecorrenteViewSet(viewsets.ModelViewSet):
     queryset = LancamentoRecorrente.objects.all()
@@ -44,7 +44,7 @@ class LancamentoRecorrenteViewSet(viewsets.ModelViewSet):
         """
         # 1. Salva a regra matriz no banco
         usuario_app = Usuario.objects.first()
-        recorrencia_salva = serializer.save(usuario=usuario_app)
+        recorrencia_salva = serializer.save(usuario=self.request.user.usuario)
         
         # 2. Aciona o serviço para gerar o fluxo de caixa futuro!
         TransactionService.gerar_transacoes_futuras(recorrencia_salva, meses_projecao=12)
@@ -60,8 +60,22 @@ class ContratoViewSet(viewsets.ModelViewSet):
         """
         # 1. Salva a "Capa" do Contrato no banco de dados
         usuario_app = Usuario.objects.first()
-        contrato_salvo = serializer.save(usuario=usuario_app)        
+        contrato_salvo = serializer.save(usuario=self.request.user.usuario)        
         categoria_id = self.request.data.get('categoria')
         
         # 2. Aciona o cérebro para gerar as N prestações!
         TransactionService.gerar_parcelas_contrato(contrato_salvo, self.request.user.id, categoria_id)
+
+
+class CategoriaViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = Categoria.objects.all()
+    serializer_class = CategoriaSerializer
+
+
+class CartaoCreditoViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = CartaoCredito.objects.all()
+    serializer_class = CartaoCreditoSerializer
+
+class ContaBancariaViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = ContaBancaria.objects.all()
+    serializer_class = ContaBancariaSerializer

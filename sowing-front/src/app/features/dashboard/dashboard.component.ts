@@ -18,6 +18,7 @@ export class DashboardComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   
   transacoes: Transaction[] = [];
+  categorias: any[] = [];
   mostrarFormulario = false;
 
   mesSelecionado: number = new Date().getMonth() + 1;
@@ -55,10 +56,12 @@ export class DashboardComponent implements OnInit {
   totalDespesas: number = 0;
   saldoProjetado: number = 0;
 
+  despesasPorCategoria: { [nome: string]: number } = {}; // Guarda a soma de cada categoria
   graficoResumo: any; //Instância do Gráfico
 
   ngOnInit(): void {
     this.carregarTransacoes();
+    this.carregarCategorias();
   }
 
   carregarTransacoes() {
@@ -71,6 +74,13 @@ export class DashboardComponent implements OnInit {
     });
   }
 
+  carregarCategorias() {
+    this.transactionService.getCategories().subscribe({
+      next: (dados) => this.categorias = dados,
+      error: (erro) => console.error('Erro ao buscar categorias', erro)
+    });
+  }
+
   mudarFiltro() {
     this.carregarTransacoes();
   }
@@ -80,6 +90,7 @@ export class DashboardComponent implements OnInit {
     this.totalReceitas = 0;
     this.totalDespesas = 0;
     this.saldoProjetado = 0;
+    this.despesasPorCategoria = {};
 
     // 2. Faz a soma
     for (let transacao of this.transacoes) {
@@ -88,6 +99,19 @@ export class DashboardComponent implements OnInit {
         this.totalReceitas += valor;
       } else if (transacao.tipo === 'DESPESA') {
         this.totalDespesas += valor;
+
+        if (transacao.categoria) {
+          // Procura o nome da categoria na nossa lista
+          const cat = this.categorias.find(c => c.id === transacao.categoria);
+          const nomeCat = cat ? cat.nome : 'Outros';
+
+          // Se a categoria ainda não existe na nossa conta, começa com 0
+          if (!this.despesasPorCategoria[nomeCat]) {
+            this.despesasPorCategoria[nomeCat] = 0;
+          }
+          // Soma o valor da despesa na caixinha dessa categoria
+          this.despesasPorCategoria[nomeCat] += valor;
+        }
       }
     }
     
@@ -105,16 +129,20 @@ export class DashboardComponent implements OnInit {
       this.graficoResumo.destroy();
     }
 
-    // Só desenha se tiver algum valor (para não ficar um círculo cinza feio)
-    if (this.totalReceitas === 0 && this.totalDespesas === 0) return;
+    // Pega os nomes das categorias e os valores somados
+    const nomesCategorias = Object.keys(this.despesasPorCategoria);
+    const valoresCategorias = Object.values(this.despesasPorCategoria);
+    
+    const paletaDeCores = ['#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
 
     this.graficoResumo = new Chart('canvasGrafico', {
-      type: 'doughnut', // Tipo Rosca
+      type: 'doughnut',
       data: {
-        labels: ['Receitas', 'Despesas'],
+        // Se houver despesas, mostra os nomes. Se não, mostra "Sem Despesas"
+        labels: nomesCategorias.length > 0 ? nomesCategorias : ['Sem Despesas'],
         datasets: [{
-          data: [this.totalReceitas, this.totalDespesas],
-          backgroundColor: ['#10b981', '#ef4444'], // Verde e Vermelho
+          data: valoresCategorias.length > 0 ? valoresCategorias : [1], // Coloca 1 para desenhar um círculo cinza vazio
+          backgroundColor: valoresCategorias.length > 0 ? paletaDeCores : ['#e2e8f0'],
           hoverOffset: 4
         }]
       },
@@ -122,7 +150,20 @@ export class DashboardComponent implements OnInit {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'bottom' }
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              // Formata o número que aparece quando passa o mouse por cima para R$
+              label: function(context) {
+                let label = context.label || '';
+                if (label) label += ': ';
+                if (context.parsed !== null) {
+                  label += new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(context.parsed);
+                }
+                return label;
+              }
+            }
+          }
         }
       }
     });
@@ -179,10 +220,6 @@ export class DashboardComponent implements OnInit {
   }
 
   salvarTransacao() {
-    // "Roubando" os IDs temporariamente para o MVP
-    if (!this.novaTransacao.categoria && this.transacoes.length > 0) {
-      this.novaTransacao.categoria = this.transacoes[0].categoria;
-    }
     delete this.novaTransacao.usuario;
 
     if (this.idEmEdicao) {
@@ -242,7 +279,18 @@ export class DashboardComponent implements OnInit {
     this.mostrarFormulario = false;
     this.idEmEdicao = null;
     this.tipoLancamento = 'UNICO'; // Volta ao padrão
-    this.novaTransacao = { descricao: '', valor: null, data_transacao: '', tipo: 'DESPESA', status: 'EFETIVADA', dia_vencimento: null, frequencia: 'MENSAL', numero_parcelas: null };
+    this.novaTransacao = { 
+      descricao: '',
+      valor: null,
+      data_transacao: '',
+      tipo: 'DESPESA',
+      status: 'EFETIVADA',
+      dia_vencimento: null,
+      frequencia: 'MENSAL',
+      numero_parcelas: null,
+      categoria: null
+    };
+
     this.carregarTransacoes(); // Recarrega a lista para mostrar as novas prestações
   }
 }
