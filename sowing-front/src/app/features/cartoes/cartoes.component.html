@@ -1,0 +1,38 @@
+<div style="padding: 2rem; max-width: 1200px; margin: 0 auto;">
+  
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+      <h1 style="color: #1e293b; margin: 0;">Meus Cartões 💳</h1>
+      <p style="color: #64748b; margin-top: 5px;">Gerencie seus limites e faturas</p>
+    </div>
+    
+    <a routerLink="/dashboard" style="background-color: #f1f5f9; color: #475569; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold;">
+      ⬅ Voltar ao Painel
+    </a>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 2rem;">
+    
+    @for (cartao of cartoes; track cartao.id) {
+      
+      <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; border-radius: 16px; padding: 25px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3); position: relative; overflow: hidden; height: 180px; display: flex; flex-direction: column; justify-content: space-between;">
+        
+        <div style="width: 45px; height: 30px; background-color: #fbbf24; border-radius: 6px; opacity: 0.8;"></div>
+        
+        <div>
+          <h2 style="margin: 0; font-size: 1.5rem; letter-spacing: 2px;">{{ cartao.nome }}</h2>
+          <div style="display: flex; justify-content: space-between; margin-top: 15px; font-size: 0.9rem; opacity: 0.8;">
+            <span>Limite: {{ cartao.limite | currency:'BRL' }}</span>
+            <span>Vencimento: Dia {{ cartao.dia_vencimento }}</span>
+          </div>
+        </div>
+      </div>
+
+    } @empty {
+      <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; background-color: #f8fafc; border-radius: 12px; color: #64748b;">
+        Nenhum cartão de crédito cadastrado ainda.
+      </div>
+    }
+
+  </div>
+</div>

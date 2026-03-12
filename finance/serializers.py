@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Transacao, Categoria, ContaBancaria, CartaoCredito, LancamentoRecorrente, ContratoParcelado
+from .models import Transacao, Categoria, ContaBancaria, CartaoCredito, LancamentoRecorrente, ContratoParcelado, Fatura
 
 class TransacaoSerializer(serializers.ModelSerializer):
     class Meta:
@@ -32,4 +32,10 @@ class ContaBancariaSerializer(serializers.ModelSerializer):
 class CartaoCreditoSerializer(serializers.ModelSerializer):
     class Meta:
         model = CartaoCredito
+        fields = '__all__'
+        read_only_fields = ['usuario']
+
+class FaturaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Fatura
         fields = '__all__'

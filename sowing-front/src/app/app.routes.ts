@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { LoginComponent } from './features/auth/login/login.component';
 import { DashboardComponent } from './features/dashboard/dashboard.component';
+import { CartoesComponent } from './features/cartoes/cartoes.component';
 import { authGuard } from './core/guards/auth-guard';
 
 export const routes: Routes = [
@@ -9,6 +10,7 @@ export const routes: Routes = [
   
   // O nosso Cofre (Protegido pelo Guarda!)
   { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
+  { path: 'cartoes', component: CartoesComponent, canActivate: [authGuard] },
   
   // Regras de redirecionamento automáticas
   { path: '', redirectTo: '/login', pathMatch: 'full' }, // Se digitar só o site, vai pro login

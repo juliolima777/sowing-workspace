@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { TransactionService } from '../../core/services/transaction.service';
 import { Transaction } from '../../core/models/transaction.model';
 import { Chart } from 'chart.js/auto';
@@ -8,7 +9,7 @@ import { Chart } from 'chart.js/auto';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss'
 })
@@ -19,6 +20,7 @@ export class DashboardComponent implements OnInit {
   
   transacoes: Transaction[] = [];
   categorias: any[] = [];
+  cartoes: any[] = [];
   mostrarFormulario = false;
 
   mesSelecionado: number = new Date().getMonth() + 1;
@@ -48,13 +50,18 @@ export class DashboardComponent implements OnInit {
     status: 'EFETIVADA',
     dia_vencimento: null,
     frequencia: 'MENSAL',
-    numero_parcelas: null // Novo campo para as prestações
+    numero_parcelas: null,
+    cartegoria: null,
+    metodo_pagamento: 'CONTA',
+    cartao_credito: null
     
   };
   //Variáveis card de resumo
   totalReceitas: number = 0;
   totalDespesas: number = 0;
   saldoProjetado: number = 0;
+  totalFaturasAbertas: number = 0;
+  faturas: any[] = [];
 
   despesasPorCategoria: { [nome: string]: number } = {}; // Guarda a soma de cada categoria
   graficoResumo: any; //Instância do Gráfico
@@ -62,9 +69,11 @@ export class DashboardComponent implements OnInit {
   ngOnInit(): void {
     this.carregarTransacoes();
     this.carregarCategorias();
+    this.carregarFaturas();
+    this.carregarCartoes();
   }
 
-  carregarTransacoes() {
+    carregarTransacoes() {
     this.transactionService.getTransactions(this.mesSelecionado, this.anoSelecionado).subscribe({
       next: (dados) => {
         this.transacoes = dados;
@@ -81,8 +90,35 @@ export class DashboardComponent implements OnInit {
     });
   }
 
+  carregarCartoes() {
+    this.transactionService.getCartoes().subscribe({
+      next: (dados) => this.cartoes = dados,
+      error: (erro) => console.error('Erro ao buscar cartões', erro)
+    });
+  }
+
+  carregarFaturas() {
+    this.transactionService.getFaturas(this.mesSelecionado, this.anoSelecionado).subscribe({
+      next: (dados) => {
+        this.faturas = dados;
+        this.calcularFaturasAbertas(); // Chama a matemática logo após receber os dados
+      },
+      error: (erro) => console.error('Erro ao buscar faturas', erro)
+    });
+  }
+
+  calcularFaturasAbertas() {
+    this.totalFaturasAbertas = 0;
+    for (let fatura of this.faturas) {
+      if (fatura.status === 'ABERTA') {
+        this.totalFaturasAbertas += Number(fatura.valor_total);
+      }
+    }
+  }
+
   mudarFiltro() {
     this.carregarTransacoes();
+    this.carregarFaturas();
   }
 
   calcularResumo() {
@@ -292,5 +328,6 @@ export class DashboardComponent implements OnInit {
     };
 
     this.carregarTransacoes(); // Recarrega a lista para mostrar as novas prestações
+    this.carregarFaturas();
   }
 }

@@ -35,6 +35,22 @@
       <h3>Saldo Projetado</h3>
       <p class="valor">{{ saldoProjetado | currency:'BRL':'symbol':'1.2-2' }}</p>
     </div>
+
+    <div class="card" style="background-color: #d8b4e2; /* ou a cor que você está usando */ color: #333; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); flex: 1; min-width: 200px; display: flex; flex-direction: column; justify-content: space-between;">
+  
+    <div>
+      <h3 style="margin: 0 0 10px 0; font-size: 0.9rem; font-weight: bold; color: #6b7280; text-transform: uppercase;">Faturas Abertas 💳</h3>
+      <h2 style="margin: 0; font-size: 2rem; color: #1e293b;">
+        {{ totalFaturasAbertas | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
+      </h2>
+    </div>
+
+    <div style="margin-top: 15px; text-align: right;">
+      <a routerLink="/cartoes" style="color: #6366f1; text-decoration: none; font-weight: bold; font-size: 0.9rem;">
+        Gerenciar Cartões ➔
+      </a>
+    </div>
+  </div>
   </section>
 
   <section  class="charts-section" style="margin-bottom: 2rem;">
@@ -73,6 +89,21 @@
             <option [value]="cat.id">{{ cat.nome }}</option>
           }
         </select>
+
+        <select [(ngModel)]="novaTransacao.metodo_pagamento">
+          <option value="CONTA">Conta / Dinheiro</option>
+          <option value="CARTAO_CREDITO">Cartão de Crédito</option>
+        </select>
+
+        @if (novaTransacao.metodo_pagamento === 'CARTAO_CREDITO') {
+          <select [(ngModel)]="novaTransacao.cartao_credito">
+            <option [ngValue]="null" disabled>Selecione o Cartão...</option>
+            
+            @for (cartao of cartoes; track cartao.id) {
+              <option [value]="cartao.id">{{ cartao.nome }} (Venc. dia {{ cartao.dia_vencimento }})</option>
+            }
+          </select>
+        }
 
         @if (!idEmEdicao) {
           <div class="tipo-lancamento-container" style="grid-column: span 2; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0;">

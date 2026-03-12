@@ -14,6 +14,8 @@ export class TransactionService {
   private recorrenciaUrl = 'http://localhost:8000/api/recorrencias/';
   private contratoUrl = 'http://localhost:8000/api/contratos/';
   private categoryUrl = 'http://localhost:8000/api/categories/';
+  private cartoesUrl = 'http://localhost:8000/api/cartoes/';
+  private faturasUrl = 'http://localhost:8000/api/faturas/';
 
   constructor() { }
 
@@ -30,6 +32,14 @@ export class TransactionService {
     return this.http.get<any>(this.categoryUrl);
   }
 
+  getCartoes(): Observable<any> {
+    return this.http.get<any>(this.cartoesUrl);
+  }
+
+  getFaturas(mes: number, ano: number): Observable<any> {
+    return this.http.get<any>(`${this.faturasUrl}?month=${mes}&year=${ano}`);
+  }
+  
   //Envia os dados do formulário para o Django
   createTransaction(transaction: any): Observable<Transaction> {
     return this.http.post<Transaction>(this.apiUrl, transaction);

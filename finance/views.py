@@ -1,6 +1,7 @@
 from rest_framework import viewsets
-from .models import Transacao, LancamentoRecorrente, ContratoParcelado, Usuario, Categoria, CartaoCredito, ContaBancaria
-from .serializers import CategoriaSerializer, TransacaoSerializer, LancamentoRecorrenteSerializer, ContratoParceladoSerializer, CartaoCreditoSerializer, ContaBancariaSerializer
+from .models import Transacao, LancamentoRecorrente, ContratoParcelado, Usuario, Categoria, CartaoCredito, ContaBancaria, Fatura
+from .serializers import CategoriaSerializer, TransacaoSerializer, LancamentoRecorrenteSerializer, ContratoParceladoSerializer, CartaoCreditoSerializer, ContaBancariaSerializer,FaturaSerializer
+                            
 from .services import TransactionService
 
 class TransacaoViewSet(viewsets.ModelViewSet):
@@ -31,8 +32,40 @@ class TransacaoViewSet(viewsets.ModelViewSet):
     
     def perform_create(self, serializer):
         # O Django extrai o usuário do Token JWT e salva automaticamente!
-        usuario_app = Usuario.objects.first()
-        serializer.save(usuario=self.request.user.usuario)
+        transacao = serializer.save(usuario=self.request.user.usuario)
+
+        # 2. INTELIGÊNCIA DO CARTÃO DE CRÉDITO
+        if transacao.metodo_pagamento == 'CARTAO_CREDITO' and transacao.cartao_credito:
+            cartao = transacao.cartao_credito
+            data_compra = transacao.data_transacao # É uma data (YYYY-MM-DD)
+            
+            mes_fatura = data_compra.month
+            ano_fatura = data_compra.year
+
+            # A Mágica do Fechamento: Se comprou no dia do fechamento ou depois, vai pro mês que vem!
+            if data_compra.day >= cartao.dia_fechamento:
+                mes_fatura += 1
+                if mes_fatura > 12: # Se passou de Dezembro, vira o ano
+                    mes_fatura = 1
+                    ano_fatura += 1
+            
+            # Formata para o nosso padrão "YYYY-MM" (ex: "2026-04")
+            mes_ano_str = f"{ano_fatura}-{mes_fatura:02d}"
+
+            # Busca a Fatura desse mês. Se ela não existir, o Django CRIA uma nova na hora!
+            fatura, criada = Fatura.objects.get_or_create(
+                cartao=cartao,
+                mes_ano=mes_ano_str,
+                defaults={'valor_total': 0, 'status': 'ABERTA'}
+            )
+
+            # 3. Liga a transação à fatura e atualiza o valor total da fatura
+            transacao.fatura = fatura
+            transacao.save()
+
+            # Soma o valor da compra ao total da fatura
+            fatura.valor_total = float(fatura.valor_total) + float(transacao.valor)
+            fatura.save()
 
 class LancamentoRecorrenteViewSet(viewsets.ModelViewSet):
     queryset = LancamentoRecorrente.objects.all()
@@ -73,8 +106,34 @@ class CategoriaViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class CartaoCreditoViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = CartaoCredito.objects.all()
     serializer_class = CartaoCreditoSerializer
+
+    def get_queryset(self):
+        # O usuário só vê os próprios cartões
+        return CartaoCredito.objects.filter(usuario=self.request.user.usuario)
+
+    def perform_create(self, serializer):
+        # Salva o cartão atrelando ao perfil do usuário logado
+        serializer.save(usuario=self.request.user.usuario)
+
+class FaturaViewSet(viewsets.ModelViewSet):
+    serializer_class = FaturaSerializer
+
+    def get_queryset(self):
+        # 1. Pega todas as faturas do usuário logado
+        queryset = Fatura.objects.filter(cartao__usuario=self.request.user.usuario)
+        
+        # 2. Verifica se o Angular mandou um filtro de mês/ano
+        mes = self.request.query_params.get('month')
+        ano = self.request.query_params.get('year')
+        
+        if mes and ano:
+            # Converte o mês para ter 2 dígitos (Ex: mês 3 vira "03") e monta "2026-03"
+            mes_ano_str = f"{ano}-{int(mes):02d}"
+            # Filtra no banco de dados
+            queryset = queryset.filter(mes_ano=mes_ano_str)
+            
+        return queryset.order_by('-mes_ano')
 
 class ContaBancariaViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = ContaBancaria.objects.all()

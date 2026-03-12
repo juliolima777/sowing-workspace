@@ -51,7 +51,7 @@ class CartaoCredito(models.Model):
     usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='cartoes')
 
     def __str__(self):
-        return self.nome
+        return f"{self.nome} - Venc. {self.dia_vencimento}"
 
 class Fatura(models.Model):
     STATUS_CHOICES = [
@@ -116,6 +116,10 @@ class Transacao(models.Model):
         ('PENDENTE', 'Pendente'),
         ('EFETIVADA', 'Efetivada'),
     ]
+    METODO_CHOICES = [
+        ('CONTA', 'Conta Corrente / Dinheiro'),
+        ('CARTAO_CREDITO', 'Cartão de Crédito'),
+    ]
     
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     descricao = models.CharField(max_length=255)
@@ -124,14 +128,16 @@ class Transacao(models.Model):
     tipo = models.CharField(max_length=20, choices=TIPO_CHOICES)
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='PENDENTE')
     numero_parcela = models.IntegerField(null=True, blank=True)
+    metodo_pagamento = models.CharField(max_length=20, choices=METODO_CHOICES, default='CONTA')
     
     # Chaves Estrangeiras (Muitas são opcionais dependendo da regra de negócio)
     usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='transacoes')
     categoria = models.ForeignKey(Categoria, on_delete=models.RESTRICT, related_name='transacoes')
     conta = models.ForeignKey(ContaBancaria, on_delete=models.CASCADE, null=True, blank=True, related_name='transacoes')
-    fatura = models.ForeignKey(Fatura, on_delete=models.CASCADE, null=True, blank=True, related_name='transacoes')
+    fatura = models.ForeignKey(Fatura, on_delete=models.CASCADE, null=True, blank=True, related_name='transacoes_cartao')
     contrato_parcelado = models.ForeignKey(ContratoParcelado, on_delete=models.CASCADE, null=True, blank=True, related_name='transacoes_filhas')
     recorrencia = models.ForeignKey(LancamentoRecorrente, on_delete=models.SET_NULL, null=True, blank=True, related_name='transacoes_geradas')
+    cartao_credito = models.ForeignKey('CartaoCredito', on_delete=models.SET_NULL, null=True, blank=True)
 
     def __str__(self):
         return f"{self.descricao} - R$ {self.valor}"
