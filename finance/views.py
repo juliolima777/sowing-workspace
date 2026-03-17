@@ -97,7 +97,7 @@ class ContratoViewSet(viewsets.ModelViewSet):
         categoria_id = self.request.data.get('categoria')
         
         # 2. Aciona o cérebro para gerar as N prestações!
-        TransactionService.gerar_parcelas_contrato(contrato_salvo, self.request.user.id, categoria_id)
+        TransactionService.gerar_parcelas_contrato(contrato_salvo, self.request.user.usuario.id, categoria_id)
 
 
 class CategoriaViewSet(viewsets.ReadOnlyModelViewSet):
@@ -132,6 +132,11 @@ class FaturaViewSet(viewsets.ModelViewSet):
             mes_ano_str = f"{ano}-{int(mes):02d}"
             # Filtra no banco de dados
             queryset = queryset.filter(mes_ano=mes_ano_str)
+
+        #Filtro específico para a tela de Cartões
+        cartao_id = self.request.query_params.get('cartao')
+        if cartao_id:
+            queryset = queryset.filter(cartao_id=cartao_id)
             
         return queryset.order_by('-mes_ano')
 

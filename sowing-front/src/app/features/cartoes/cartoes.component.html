@@ -15,7 +15,7 @@
     
     @for (cartao of cartoes; track cartao.id) {
       
-      <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; border-radius: 16px; padding: 25px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3); position: relative; overflow: hidden; height: 180px; display: flex; flex-direction: column; justify-content: space-between;">
+      <div (click)="selecionarCartao(cartao)" style="cursor: pointer; transition: transform 0.2s; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; border-radius: 16px; padding: 25px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3); position: relative; overflow: hidden; height: 180px; display: flex; flex-direction: column; justify-content: space-between;">
         
         <div style="width: 45px; height: 30px; background-color: #fbbf24; border-radius: 6px; opacity: 0.8;"></div>
         
@@ -34,5 +34,46 @@
       </div>
     }
 
-  </div>
+  </div> @if (cartaoSelecionado) {
+    <div style="margin-top: 3rem; background-color: white; border-radius: 12px; padding: 2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+      <h2 style="color: #1e293b; margin-top: 0; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;">
+        Extrato: {{ cartaoSelecionado.nome }}
+      </h2>
+
+      @for (fatura of faturasDoCartao; track fatura.id) {
+        <div style="margin-top: 1.5rem; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+          
+          <div style="background-color: #f8fafc; padding: 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0;">
+            <strong style="color: #334155; font-size: 1.1rem;">Fatura {{ fatura.mes_ano }}</strong>
+            <div style="display: flex; gap: 15px; align-items: center;">
+              <span style="background-color: #e0e7ff; color: #4338ca; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold;">
+                {{ fatura.status }}
+              </span>
+              <strong style="color: #ef4444; font-size: 1.2rem;">{{ fatura.valor_total | currency:'BRL' }}</strong>
+            </div>
+          </div>
+
+          <div style="padding: 15px;">
+            @if (fatura.transacoes?.length > 0) {
+              <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                @for (gasto of fatura.transacoes; track gasto.id) {
+                  <tr style="border-bottom: 1px solid #f1f5f9;">
+                    <td style="padding: 10px 0; color: #64748b;">{{ gasto.data_transacao | date:'dd/MM' }}</td>
+                    <td style="padding: 10px 0; color: #334155; font-weight: 500;">{{ gasto.descricao }}</td>
+                    <td style="padding: 10px 0; text-align: right; color: #475569;">{{ gasto.valor | currency:'BRL' }}</td>
+                  </tr>
+                }
+              </table>
+            } @else {
+              <p style="color: #94a3b8; text-align: center; margin: 10px 0;">Nenhum gasto registrado nesta fatura.</p>
+            }
+          </div>
+
+        </div>
+      } @empty {
+        <p style="color: #64748b; text-align: center; margin-top: 2rem;">Nenhuma fatura encontrada para este cartão.</p>
+      }
+    </div>
+  }
+
 </div>

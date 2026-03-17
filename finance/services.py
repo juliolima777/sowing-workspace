@@ -1,7 +1,7 @@
 import datetime
 from calendar import monthrange
 from dateutil.relativedelta import relativedelta
-from .models import Transacao, LancamentoRecorrente
+from .models import Transacao, LancamentoRecorrente, Fatura
 
 class TransactionService:
     
@@ -61,18 +61,13 @@ class TransactionService:
 
     @staticmethod
     def gerar_parcelas_contrato(contrato, usuario_id, categoria_id):
-        """
-        Recebe um contrato de R$ 1200 em 10x e gera 10 transações de R$ 120.
-        """
-        # 1. Calcula o valor exato de cada prestação
         valor_parcela = contrato.valor_total / contrato.quantidade_parcelas
         
-        # 2. Faz um loop para criar cada mês
         for i in range(contrato.quantidade_parcelas):
-            # Soma 'i' meses à data de início (ex: mês 0, mês 1, mês 2...)
             data_prestacao = contrato.data_contrato + relativedelta(months=i)
             
-            Transacao.objects.create(
+            # 1. Cria a transação (parcela)
+            transacao = Transacao.objects.create(
                 descricao=f"{contrato.descricao} (Parcela {i+1}/{contrato.quantidade_parcelas})",
                 valor=valor_parcela,
                 data_transacao=data_prestacao,
@@ -81,5 +76,33 @@ class TransactionService:
                 usuario_id=usuario_id,     
                 categoria_id=categoria_id,
                 contrato_parcelado=contrato,
-                numero_parcela=i+1
+                numero_parcela=i+1,
+                
+                # SE O CONTRATO FOI NO CARTÃO, REPASSA ESSA INFORMAÇÃO PARA A PARCELA:
+                metodo_pagamento=getattr(contrato, 'metodo_pagamento', 'CONTA'),
+                cartao_credito_id=getattr(contrato, 'cartao_credito_id', None)
             )
+
+            # 2. INTELIGÊNCIA DO CARTÃO PARA A PARCELA
+            if transacao.metodo_pagamento == 'CARTAO_CREDITO' and transacao.cartao_credito:
+                cartao = transacao.cartao_credito
+                mes_fatura = data_prestacao.month
+                ano_fatura = data_prestacao.year
+
+                if data_prestacao.day >= cartao.dia_fechamento:
+                    mes_fatura += 1
+                    if mes_fatura > 12:
+                        mes_fatura = 1
+                        ano_fatura += 1
+                
+                mes_ano_str = f"{ano_fatura}-{mes_fatura:02d}"
+
+                fatura, criada = Fatura.objects.get_or_create(
+                    cartao=cartao, mes_ano=mes_ano_str, defaults={'valor_total': 0, 'status': 'ABERTA'}
+                )
+
+                transacao.fatura = fatura
+                transacao.save()
+
+                fatura.valor_total = float(fatura.valor_total) + float(transacao.valor)
+                fatura.save()

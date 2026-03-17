@@ -36,6 +36,9 @@ class CartaoCreditoSerializer(serializers.ModelSerializer):
         read_only_fields = ['usuario']
 
 class FaturaSerializer(serializers.ModelSerializer):
+    #Traz os gastos junto com a fatura (o related_name que usamos foi 'transacoes_cartao')
+    transacoes = TransacaoSerializer(source='transacoes_cartao', many=True, read_only=True)
+    
     class Meta:
         model = Fatura
         fields = '__all__'

@@ -51,7 +51,7 @@ export class DashboardComponent implements OnInit {
     dia_vencimento: null,
     frequencia: 'MENSAL',
     numero_parcelas: null,
-    cartegoria: null,
+    categoria: null,
     metodo_pagamento: 'CONTA',
     cartao_credito: null
     
@@ -102,6 +102,7 @@ export class DashboardComponent implements OnInit {
       next: (dados) => {
         this.faturas = dados;
         this.calcularFaturasAbertas(); // Chama a matemática logo após receber os dados
+        this.cdr.detectChanges();
       },
       error: (erro) => console.error('Erro ao buscar faturas', erro)
     });
@@ -283,27 +284,27 @@ export class DashboardComponent implements OnInit {
       });
 
     } else if (this.tipoLancamento === 'PARCELADO') {
-      // AJUSTE: Nomes exatos que o Django espera (quantidade_parcelas e data_contrato)
       const payloadContrato = {
         descricao: this.novaTransacao.descricao,
         valor_total: this.novaTransacao.valor, 
-        quantidade_parcelas: this.novaTransacao.numero_parcelas, // <-- Nome ajustado aqui
-        data_contrato: this.novaTransacao.data_transacao,        // <-- Nome ajustado aqui
+        quantidade_parcelas: this.novaTransacao.numero_parcelas,
+        data_contrato: this.novaTransacao.data_transacao,        
         tipo: this.novaTransacao.tipo,
         usuario: this.novaTransacao.usuario,
-        categoria: this.novaTransacao.categoria
+        categoria: this.novaTransacao.categoria,        
+        metodo_pagamento: this.novaTransacao.metodo_pagamento,
+        cartao_credito: this.novaTransacao.cartao_credito
       };
 
       this.transactionService.createContrato(payloadContrato).subscribe({
         next: () => this.finalizarSalvamento(),
         error: (erro) => {
-          console.error('Erro ao guardar parcelamento', erro);
-          alert('Erro no back-end. Verifique a consola (F12).');
+          console.error('Erro ao guardar parcelamento', erro);          
         }
       });
 
     } else {
-      // ÚNICO
+      // ÚNICO (Já envia o objeto novaTransacao inteiro, que agora tem as gavetas do cartão!)
       this.transactionService.createTransaction(this.novaTransacao).subscribe({
         next: () => this.finalizarSalvamento(),
         error: (erro) => console.error('Erro ao guardar transação única', erro)
@@ -314,7 +315,7 @@ export class DashboardComponent implements OnInit {
   finalizarSalvamento() {
     this.mostrarFormulario = false;
     this.idEmEdicao = null;
-    this.tipoLancamento = 'UNICO'; // Volta ao padrão
+    this.tipoLancamento = 'UNICO'; 
     this.novaTransacao = { 
       descricao: '',
       valor: null,
@@ -324,7 +325,9 @@ export class DashboardComponent implements OnInit {
       dia_vencimento: null,
       frequencia: 'MENSAL',
       numero_parcelas: null,
-      categoria: null
+      categoria: null,      
+      metodo_pagamento: 'CONTA',
+      cartao_credito: null
     };
 
     this.carregarTransacoes(); // Recarrega a lista para mostrar as novas prestações

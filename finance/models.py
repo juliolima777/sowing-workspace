@@ -69,15 +69,22 @@ class Fatura(models.Model):
         return f"Fatura {self.mes_ano} - {self.cartao.nome}"
 
 class ContratoParcelado(models.Model):
+    METODO_CHOICES = [
+        ('CONTA', 'Conta Corrente / Dinheiro'),
+        ('CARTAO_CREDITO', 'Cartão de Crédito'),
+    ]
+    
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     descricao = models.CharField(max_length=255)
     valor_total = models.DecimalField(max_digits=19, decimal_places=4)
     quantidade_parcelas = models.IntegerField()
     data_contrato = models.DateField()
-    
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, null=True, blank=True)
     # Opcionais (Nullable), conforme decidimos para Financiamentos vs Cartão
     cartao = models.ForeignKey(CartaoCredito, on_delete=models.SET_NULL, null=True, blank=True, related_name='contratos')
     conta = models.ForeignKey(ContaBancaria, on_delete=models.SET_NULL, null=True, blank=True, related_name='contratos')
+    metodo_pagamento = models.CharField(max_length=20, choices=METODO_CHOICES, default='CONTA')
+    cartao_credito = models.ForeignKey('CartaoCredito', on_delete=models.SET_NULL, null=True, blank=True)
 
     def __str__(self):
         return self.descricao

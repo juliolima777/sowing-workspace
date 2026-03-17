@@ -12,9 +12,12 @@ import { TransactionService } from '../../core/services/transaction.service';
 })
 export class CartoesComponent implements OnInit {
   private transactionService = inject(TransactionService);
-  private cdr = inject(ChangeDetectorRef); // NOVO: O nosso "Beliscão" de tela!
+  private cdr = inject(ChangeDetectorRef); 
   
   cartoes: any[] = [];
+
+  cartaoSelecionado: any = null;
+  faturasDoCartao: any[] = [];
 
   ngOnInit() {
     this.carregarMeusCartoes();
@@ -34,6 +37,19 @@ export class CartoesComponent implements OnInit {
         this.cdr.detectChanges(); 
       },
       error: (erro) => console.error('Erro ao buscar cartões', erro)
+    });
+  }
+
+  selecionarCartao(cartao: any) {
+    this.cartaoSelecionado = cartao;
+    
+    // Pede as faturas daquele cartão
+    this.transactionService.getFaturasPorCartao(cartao.id).subscribe({
+      next: (dados) => {
+        this.faturasDoCartao = dados.results ? dados.results : dados;
+        this.cdr.detectChanges(); // O nosso "beliscão" na tela
+      },
+      error: (erro) => console.error('Erro ao buscar faturas do cartão', erro)
     });
   }
 }

@@ -39,6 +39,11 @@ export class TransactionService {
   getFaturas(mes: number, ano: number): Observable<any> {
     return this.http.get<any>(`${this.faturasUrl}?month=${mes}&year=${ano}`);
   }
+
+  //Busca todas as faturas de UM cartão específico
+  getFaturasPorCartao(cartaoId: string): Observable<any> {
+    return this.http.get<any>(`${this.faturasUrl}?cartao=${cartaoId}`);
+  }
   
   //Envia os dados do formulário para o Django
   createTransaction(transaction: any): Observable<Transaction> {
