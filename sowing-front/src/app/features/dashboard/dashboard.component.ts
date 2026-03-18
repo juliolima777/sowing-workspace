@@ -276,7 +276,8 @@ export class DashboardComponent implements OnInit {
         tipo: this.novaTransacao.tipo,
         usuario: this.novaTransacao.usuario,
         categoria: this.novaTransacao.categoria,
-        ativo: true
+        ativo: true,
+        cartao: this.novaTransacao.metodo_pagamento === 'CARTAO_CREDITO' ? this.novaTransacao.cartao_credito : null
       };
       this.transactionService.createRecorrencia(payloadRecorrencia).subscribe({
         next: () => this.finalizarSalvamento(),

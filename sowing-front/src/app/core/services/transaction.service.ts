@@ -16,6 +16,7 @@ export class TransactionService {
   private categoryUrl = 'http://localhost:8000/api/categories/';
   private cartoesUrl = 'http://localhost:8000/api/cartoes/';
   private faturasUrl = 'http://localhost:8000/api/faturas/';
+  private recorrenciasUrl = 'http://localhost:8000/api/recorrencias/';
 
   constructor() { }
 
@@ -55,6 +56,21 @@ export class TransactionService {
     return this.http.post<any>(this.recorrenciaUrl, recorrencia);
   }
 
+  // BUSCA todas as assinaturas do usuário
+  getRecorrencias(): Observable<any> {
+    return this.http.get<any>(this.recorrenciasUrl); // <-- Usando a URL nova
+  }
+
+  // PAUSA ou ATIVA uma assinatura
+  toggleRecorrencia(id: string, statusAtivo: boolean): Observable<any> {
+    return this.http.patch<any>(`${this.recorrenciasUrl}${id}/`, { ativo: statusAtivo });
+  }
+
+  // EXCLUI a assinatura para sempre
+  deleteRecorrencia(id: string): Observable<any> {
+    return this.http.delete<any>(`${this.recorrenciasUrl}${id}/`);
+  }
+  
 // Envia o parcelamento para o Django
   createContrato(contrato: any): Observable<any> {
     return this.http.post<any>(this.contratoUrl, contrato);

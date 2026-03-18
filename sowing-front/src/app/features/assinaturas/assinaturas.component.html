@@ -1,0 +1,46 @@
+<div class="assinaturas-container">
+  <div class="header">
+    <h2>Gestão de Contratos e Assinaturas</h2>
+    <p>Gerencie os seus custos fixos e receitas recorrentes. Pausar um contrato impede que ele gere cobranças nos próximos meses.</p>
+  </div>
+
+  <div class="cards-grid">
+    @for (rec of recorrencias; track rec.id) {
+      <div class="card" [ngClass]="{'card-pausado': !rec.ativo}">
+        
+        <div class="card-topo">
+          <h3>{{ rec.descricao }}</h3>
+          <span class="badge" [ngClass]="rec.ativo ? 'badge-ativo' : 'badge-pausado'">
+            {{ rec.ativo ? 'Ativo' : 'Pausado' }}
+          </span>
+        </div>
+        
+        <div class="card-corpo">
+          <p class="valor" [ngClass]="rec.tipo === 'RECEITA' ? 'text-green' : 'text-red'">
+            {{ rec.tipo === 'RECEITA' ? '+' : '-' }} R$ {{ rec.valor }}
+          </p>
+          <p><strong>Vencimento:</strong> Todo dia {{ rec.dia_vencimento }}</p>
+          <p><strong>Frequência:</strong> {{ rec.frequencia }}</p>
+        </div>
+
+        <div class="card-acoes">
+          <button class="btn-acao" 
+                  [ngClass]="rec.ativo ? 'btn-pausar' : 'btn-retomar'" 
+                  (click)="alternarStatus(rec)">
+            {{ rec.ativo ? '⏸️ Pausar' : '▶️ Retomar' }}
+          </button>
+          
+          <button class="btn-excluir" (click)="excluirRecorrencia(rec.id)">
+            🗑️ Cancelar Contrato
+          </button>
+        </div>
+
+      </div>
+    } @empty {
+      <div class="empty-state">
+        <p>Você ainda não tem nenhum contrato ou assinatura cadastrada.</p>
+        <p>Vá até o Dashboard e lance sua primeira despesa como "Recorrente"!</p>
+      </div>
+    }
+  </div>
+</div>

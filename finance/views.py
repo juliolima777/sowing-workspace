@@ -67,20 +67,26 @@ class TransacaoViewSet(viewsets.ModelViewSet):
             fatura.valor_total = float(fatura.valor_total) + float(transacao.valor)
             fatura.save()
 
+    def list(self, request, *args, **kwargs):
+        mes = request.query_params.get('month')
+        ano = request.query_params.get('year')
+        
+        # GATILHO: Se o Angular pediu um mês específico, roda o motor antes de devolver os dados!
+        if mes and ano:
+            # Substitua 'SeuArquivoDeService' pelo nome da classe onde você colocou a função
+            TransactionService.gerar_transacoes_recorrentes(request.user.usuario.id, mes, ano)
+            
+        # Segue o fluxo normal do Django de devolver a lista
+        return super().list(request, *args, **kwargs)
+
 class LancamentoRecorrenteViewSet(viewsets.ModelViewSet):
-    queryset = LancamentoRecorrente.objects.all()
     serializer_class = LancamentoRecorrenteSerializer
+    # Garante que a pessoa só veja as assinaturas dela mesma!
+    def get_queryset(self):
+        return LancamentoRecorrente.objects.filter(usuario=self.request.user.usuario).order_by('-ativo', 'dia_vencimento')
 
     def perform_create(self, serializer):
-        """
-        Intercepta o momento exato em que a API vai salvar a recorrência no banco.
-        """
-        # 1. Salva a regra matriz no banco
-        usuario_app = Usuario.objects.first()
-        recorrencia_salva = serializer.save(usuario=self.request.user.usuario)
-        
-        # 2. Aciona o serviço para gerar o fluxo de caixa futuro!
-        TransactionService.gerar_transacoes_futuras(recorrencia_salva, meses_projecao=12)
+        serializer.save(usuario=self.request.user.usuario)
 
 class ContratoViewSet(viewsets.ModelViewSet):
     # 3. Atualize o nome do Model e do Serializer aqui

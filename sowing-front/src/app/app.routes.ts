@@ -11,6 +11,7 @@ export const routes: Routes = [
   // O nosso Cofre (Protegido pelo Guarda!)
   { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
   { path: 'cartoes', component: CartoesComponent, canActivate: [authGuard] },
+  { path: 'assinaturas', loadComponent: () => import('./features/assinaturas/assinaturas.component').then(m => m.AssinaturasComponent), canActivate: [authGuard] },
   
   // Regras de redirecionamento automáticas
   { path: '', redirectTo: '/login', pathMatch: 'full' }, // Se digitar só o site, vai pro login

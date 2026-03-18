@@ -95,12 +95,17 @@ class LancamentoRecorrente(models.Model):
         ('SEMANAL', 'Semanal'),
         ('ANUAL', 'Anual'),
     ]
+    TIPO_CHOICES = [
+        ('RECEITA', 'Receita'),
+        ('DESPESA', 'Despesa'),
+    ]
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     descricao = models.CharField(max_length=255)
     valor = models.DecimalField(max_digits=19, decimal_places=4)
     dia_vencimento = models.IntegerField() # Ex: 5 (todo dia 5)
     frequencia = models.CharField(max_length=15, choices=FREQUENCIA_CHOICES, default='MENSAL')
     ativo = models.BooleanField(default=True)
+    tipo = models.CharField(max_length=10, choices=TIPO_CHOICES, default='DESPESA')
     
     # Chaves estrangeiras
     usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='recorrencias')
@@ -137,7 +142,7 @@ class Transacao(models.Model):
     numero_parcela = models.IntegerField(null=True, blank=True)
     metodo_pagamento = models.CharField(max_length=20, choices=METODO_CHOICES, default='CONTA')
     
-    # Chaves Estrangeiras (Muitas são opcionais dependendo da regra de negócio)
+    # Chaves Estrangeiras 
     usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='transacoes')
     categoria = models.ForeignKey(Categoria, on_delete=models.RESTRICT, related_name='transacoes')
     conta = models.ForeignKey(ContaBancaria, on_delete=models.CASCADE, null=True, blank=True, related_name='transacoes')

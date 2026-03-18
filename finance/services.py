@@ -1,4 +1,6 @@
 import datetime
+import calendar
+from datetime import date
 from calendar import monthrange
 from dateutil.relativedelta import relativedelta
 from .models import Transacao, LancamentoRecorrente, Fatura
@@ -106,3 +108,70 @@ class TransactionService:
 
                 fatura.valor_total = float(fatura.valor_total) + float(transacao.valor)
                 fatura.save()
+
+    @staticmethod
+    def gerar_transacoes_recorrentes(usuario_id, mes, ano):
+        """
+        Varre as assinaturas ativas do usuário e gera a transação do mês,
+        garantindo que não existam cobranças duplicadas.
+        """
+        mes = int(mes)
+        ano = int(ano)
+        
+        # 1. Pega todas as assinaturas ativas do usuário
+        recorrencias = LancamentoRecorrente.objects.filter(usuario_id=usuario_id, ativo=True)
+        
+        for rec in recorrencias:
+            if rec.frequencia == 'MENSAL':
+                # Evita o erro do dia 31 em fevereiro (Pega o último dia válido do mês)
+                ultimo_dia_mes = calendar.monthrange(ano, mes)[1]
+                dia_real = min(rec.dia_vencimento, ultimo_dia_mes)
+                data_vencimento = date(ano, mes, dia_real)
+                
+                # 2. Verifica se a transação DESTE contrato JÁ EXISTE NESTE mês/ano
+                ja_existe = Transacao.objects.filter(
+                    recorrencia=rec,
+                    data_transacao__year=ano,
+                    data_transacao__month=mes
+                ).exists()
+                
+                if not ja_existe:
+                    # 3. Descobre se é no cartão ou na conta
+                    metodo = 'CARTAO_CREDITO' if rec.cartao else 'CONTA'
+                    
+                    transacao = Transacao.objects.create(
+                        descricao=f"{rec.descricao}",
+                        valor=rec.valor,
+                        data_transacao=data_vencimento,
+                        tipo=rec.tipo, 
+                        status='PENDENTE',
+                        usuario_id=usuario_id,
+                        categoria=rec.categoria,
+                        recorrencia=rec, # A nossa trava de segurança aqui!
+                        metodo_pagamento=metodo,
+                        cartao_credito=rec.cartao
+                    )
+
+                    # 4. SE FOR NO CARTÃO, JOGA NA FATURA (A mesma inteligência de sempre)
+                    if metodo == 'CARTAO_CREDITO' and rec.cartao:
+                        cartao = rec.cartao
+                        mes_fat = data_vencimento.month
+                        ano_fat = data_vencimento.year
+
+                        if data_vencimento.day >= cartao.dia_fechamento:
+                            mes_fat += 1
+                            if mes_fat > 12:
+                                mes_fat = 1
+                                ano_fat += 1
+                        
+                        mes_ano_str = f"{ano_fat}-{mes_fat:02d}"
+
+                        fatura, _ = Fatura.objects.get_or_create(
+                            cartao=cartao, mes_ano=mes_ano_str, defaults={'valor_total': 0, 'status': 'ABERTA'}
+                        )
+
+                        transacao.fatura = fatura
+                        transacao.save()
+
+                        fatura.valor_total = float(fatura.valor_total) + float(transacao.valor)
+                        fatura.save()
