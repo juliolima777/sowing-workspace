@@ -1,11 +1,12 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TransactionService } from '../../core/services/transaction.service';
+import { RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-assinaturas',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterModule],
   templateUrl: './assinaturas.component.html',
   styleUrl: './assinaturas.component.scss'
 })

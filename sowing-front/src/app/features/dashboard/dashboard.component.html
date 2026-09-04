@@ -1,3 +1,15 @@
+<nav class="menu-principal">
+  <div class="menu-links">
+    <button class="btn-menu ativo" routerLink="/">📊 Início</button>
+    <button class="btn-menu" routerLink="/cartoes">💳 Cartões</button>
+    <button class="btn-menu" routerLink="/assinaturas">🔄 Assinaturas</button>
+  </div>
+  
+  <div class="menu-sair">
+    <button class="btn-logout" (click)="fazerLogout()">🚪 Sair</button>
+  </div>
+</nav>
+
 <div class="dashboard-container">
   <header>
     <h1>Sowing 🌱</h1>
@@ -36,159 +48,157 @@
       <p class="valor">{{ saldoProjetado | currency:'BRL':'symbol':'1.2-2' }}</p>
     </div>
 
-    <div class="card" style="background-color: #d8b4e2; /* ou a cor que você está usando */ color: #333; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); flex: 1; min-width: 200px; display: flex; flex-direction: column; justify-content: space-between;">
-  
-    <div>
-      <h3 style="margin: 0 0 10px 0; font-size: 0.9rem; font-weight: bold; color: #6b7280; text-transform: uppercase;">Faturas Abertas 💳</h3>
-      <h2 style="margin: 0; font-size: 2rem; color: #1e293b;">
-        {{ totalFaturasAbertas | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
-      </h2>
-    </div>
-
-    <div style="margin-top: 15px; text-align: right;">
-      <a routerLink="/cartoes" style="color: #6366f1; text-decoration: none; font-weight: bold; font-size: 0.9rem;">
-        Gerenciar Cartões ➔
-      </a>
-    </div>
-  </div>
-  </section>
-
-  <section  class="charts-section" style="margin-bottom: 2rem;">
-    <div class="chart-card" style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); text-align: center;">
-      <h3 style="margin-top: 0; color: #34495e;">Visão Geral do Mês</h3>
-      
-      <div style="position: relative; height: 250px; width: 100%;">
-        <canvas id="canvasGrafico"></canvas>
+    <div class="card" style="background-color: #d8b4e2; color: #333; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); flex: 1; min-width: 200px; display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <h3 style="margin: 0 0 10px 0; font-size: 0.9rem; font-weight: bold; color: #6b7280; text-transform: uppercase;">Faturas Abertas 💳</h3>
+        <h2 style="margin: 0; font-size: 2rem; color: #1e293b;">
+          {{ totalFaturasAbertas | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
+        </h2>
+      </div>
+      <div style="margin-top: 15px; text-align: right;">
+        <a routerLink="/cartoes" style="color: #6366f1; text-decoration: none; font-weight: bold; font-size: 0.9rem;">
+          Gerenciar Cartões ➔
+        </a>
       </div>
     </div>
   </section>
 
-  <section class="transactions-card">
-    <div class="card-header">
-      <h2>Lançamentos</h2>
-      <button class="btn-primary" (click)="mostrarFormulario = !mostrarFormulario">
-        {{ mostrarFormulario ? 'Cancelar' : '+ Novo Lançamento' }}
-      </button>
-    </div>
-
-    @if (mostrarFormulario) {
-      <div class="form-container">
-        
-        <input type="text" [(ngModel)]="novaTransacao.descricao" placeholder="Descrição (ex: Padaria, Televisão)">
-        <input type="number" [(ngModel)]="novaTransacao.valor" placeholder="Valor (R$)">
-        
-        <select [(ngModel)]="novaTransacao.tipo">
-          <option value="DESPESA">Despesa</option>
-          <option value="RECEITA">Receita</option>
-        </select>
-
-        <select [(ngModel)]="novaTransacao.categoria">
-          <option [ngValue]="null" disabled>Selecione uma Categoria...</option>
-          
-          @for (cat of categorias; track cat.id) {
-            <option [value]="cat.id">{{ cat.nome }}</option>
-          }
-        </select>
-
-        <select [(ngModel)]="novaTransacao.metodo_pagamento">
-          <option value="CONTA">Conta / Dinheiro</option>
-          <option value="CARTAO_CREDITO">Cartão de Crédito</option>
-        </select>
-
-        @if (novaTransacao.metodo_pagamento === 'CARTAO_CREDITO') {
-          <select [(ngModel)]="novaTransacao.cartao_credito">
-            <option [ngValue]="null" disabled>Selecione o Cartão...</option>
-            
-            @for (cartao of cartoes; track cartao.id) {
-              <option [value]="cartao.id">{{ cartao.nome }} (Venc. dia {{ cartao.dia_vencimento }})</option>
-            }
-          </select>
-        }
-
-        @if (!idEmEdicao) {
-          <div class="tipo-lancamento-container" style="grid-column: span 2; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0;">
-            <label style="font-weight: 600; color: #34495e; display: block; margin-bottom: 5px;">Modo de Lançamento:</label>
-            <select [(ngModel)]="tipoLancamento" style="width: 100%; border-color: #4f46e5; background-color: #e0e7ff; font-weight: bold;">
-              <option value="UNICO">📄 Compra Única (ex: Padaria, Restaurante)</option>
-              <option value="RECORRENTE">🔁 Assinatura Fixa (ex: Netflix, Ginásio)</option>
-              <option value="PARCELADO">💳 Compra a Prestações (ex: TV em 10x)</option>
-            </select>
-          </div>
-        }
-
-        @if (tipoLancamento === 'UNICO' || idEmEdicao) {
-          <input type="date" [(ngModel)]="novaTransacao.data_transacao" style="grid-column: span 2;">
-        }
-
-        @if (tipoLancamento === 'RECORRENTE' && !idEmEdicao) {
-          <input type="number" [(ngModel)]="novaTransacao.dia_vencimento" placeholder="Dia do vencimento (ex: 5)">
-          <select [(ngModel)]="novaTransacao.frequencia">
-            <option value="MENSAL">Mensal</option>
-            <option value="SEMANAL">Semanal</option>
-            <option value="ANUAL">Anual</option>
-          </select>
-        }
-
-        @if (tipoLancamento === 'PARCELADO' && !idEmEdicao) {
-          <input type="number" [(ngModel)]="novaTransacao.numero_parcelas" placeholder="Nº de Prestações (ex: 12)">
-          <input type="date" [(ngModel)]="novaTransacao.data_transacao" placeholder="Data da 1ª prestação">
-        }
-        
-        <button class="btn-success" (click)="salvarTransacao()">
-          {{ idEmEdicao ? 'Salvar Alterações' : 'Guardar Lançamento' }}
+  <div class="dashboard-grid">
+    
+    <section class="transactions-card">
+      <div class="card-header">
+        <h2>Lançamentos</h2>
+        <button class="btn-primary" (click)="mostrarFormulario = !mostrarFormulario">
+          {{ mostrarFormulario ? 'Cancelar' : '+ Novo Lançamento' }}
         </button>
       </div>
-    }
 
-    @if (transacoes && transacoes.length > 0) {
-      <table class="table">
-      <thead>
-          <tr>
-            <th>Data</th>
-            <th>Descrição</th>
-            <th>Tipo</th>
-            <th>Status</th>
-            <th>Valor</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (transacao of transacoes; track transacao.id) {
-            <tr [ngStyle]="{'opacity': transacao.status === 'EFETIVADA' ? '0.6' : '1'}">
-              <td>{{ transacao.data_transacao | date:'dd/MM/yyyy' }}</td>
-              <td>{{ transacao.descricao }}</td>
-              <td>
-                <span class="badge" [ngClass]="{'receita': transacao.tipo === 'RECEITA', 'despesa': transacao.tipo === 'DESPESA'}">
-                  {{ transacao.tipo }}
-                </span>
-              </td>
-              <td [ngStyle]="{'color': transacao.status === 'EFETIVADA' ? '#10b981' : '#f59e0b', 'font-weight': 'bold'}">
-                {{ transacao.status }}
-              </td>
-              <td [ngClass]="{'positivo': transacao.tipo === 'RECEITA', 'negativo': transacao.tipo === 'DESPESA'}">
-                {{ transacao.tipo === 'RECEITA' ? '+' : '-' }} {{ transacao.valor | currency:'BRL':'symbol':'1.2-2' }}
-              </td>
-              
-              <td>
-                <div class="action-buttons">
-                  <button class="btn-icon check" (click)="marcarComoPago(transacao)" title="Marcar como Pago/Pendente">
-                    {{ transacao.status === 'EFETIVADA' ? '✅' : '✔️' }}
-                  </button>
-                  <button class="btn-icon edit" (click)="editarTransacao(transacao)" title="Editar">
-                    ✏️
-                  </button>
-                  <button class="btn-icon delete" (click)="excluirTransacao(transacao.id)" title="Excluir">
-                    🗑️
-                  </button>
-                </div>
-              </td>
-              
-            </tr>
+      @if (mostrarFormulario) {
+        <div class="form-container">
+          <input type="text" [(ngModel)]="novaTransacao.descricao" placeholder="Descrição (ex: Padaria, Televisão)">
+          <input type="number" [(ngModel)]="novaTransacao.valor" placeholder="Valor (R$)">
+          
+          <select [(ngModel)]="novaTransacao.tipo">
+            <option value="DESPESA">Despesa</option>
+            <option value="RECEITA">Receita</option>
+          </select>
+
+          <select [(ngModel)]="novaTransacao.categoria">
+            <option [ngValue]="null" disabled>Selecione uma Categoria...</option>
+            @for (cat of categorias; track cat.id) {
+              <option [value]="cat.id">{{ cat.nome }}</option>
+            }
+          </select>
+
+          <select [(ngModel)]="novaTransacao.metodo_pagamento">
+            <option value="CONTA">Conta / Dinheiro</option>
+            <option value="CARTAO_CREDITO">Cartão de Crédito</option>
+          </select>
+
+          @if (novaTransacao.metodo_pagamento === 'CARTAO_CREDITO') {
+            <select [(ngModel)]="novaTransacao.cartao_credito">
+              <option [ngValue]="null" disabled>Selecione o Cartão...</option>
+              @for (cartao of cartoes; track cartao.id) {
+                <option [value]="cartao.id">{{ cartao.nome }} (Venc. dia {{ cartao.dia_vencimento }})</option>
+              }
+            </select>
           }
-        </tbody>
-      </table>
-    } @else {
-      <p class="loading">Nenhuma transação encontrada...</p>
-    }
-  </section>
+
+          @if (!idEmEdicao) {
+            <div class="tipo-lancamento-container" style="grid-column: span 2; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0;">
+              <label style="font-weight: 600; color: #34495e; display: block; margin-bottom: 5px;">Modo de Lançamento:</label>
+              <select [(ngModel)]="tipoLancamento" style="width: 100%; border-color: #4f46e5; background-color: #e0e7ff; font-weight: bold;">
+                <option value="UNICO">📄 Compra Única (ex: Padaria, Restaurante)</option>
+                <option value="RECORRENTE">🔁 Assinatura Fixa (ex: Netflix, Ginásio)</option>
+                <option value="PARCELADO">💳 Compra a Prestações (ex: TV em 10x)</option>
+              </select>
+            </div>
+          }
+
+          @if (tipoLancamento === 'UNICO' || idEmEdicao) {
+            <input type="date" [(ngModel)]="novaTransacao.data_transacao" style="grid-column: span 2;">
+          }
+
+          @if (tipoLancamento === 'RECORRENTE' && !idEmEdicao) {
+            <input type="number" [(ngModel)]="novaTransacao.dia_vencimento" placeholder="Dia do vencimento (ex: 5)">
+            <select [(ngModel)]="novaTransacao.frequencia">
+              <option value="MENSAL">Mensal</option>
+              <option value="SEMANAL">Semanal</option>
+              <option value="ANUAL">Anual</option>
+            </select>
+          }
+
+          @if (tipoLancamento === 'PARCELADO' && !idEmEdicao) {
+            <input type="number" [(ngModel)]="novaTransacao.numero_parcelas" placeholder="Nº de Prestações (ex: 12)">
+            <input type="date" [(ngModel)]="novaTransacao.data_transacao" placeholder="Data da 1ª prestação">
+          }
+          
+          <button class="btn-success" (click)="salvarTransacao()">
+            {{ idEmEdicao ? 'Salvar Alterações' : 'Guardar Lançamento' }}
+          </button>
+        </div>
+      }
+
+      @if (transacoes && transacoes.length > 0) {
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Descrição</th>
+                <th>Tipo</th>
+                <th>Status</th>
+                <th>Valor</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (transacao of transacoes; track transacao.id) {
+                <tr [ngStyle]="{'opacity': transacao.status === 'EFETIVADA' ? '0.6' : '1'}">
+                  <td>{{ transacao.data_transacao | date:'dd/MM/yyyy' }}</td>
+                  <td>{{ transacao.descricao }}</td>
+                  <td>
+                    <span class="badge" [ngClass]="{'receita': transacao.tipo === 'RECEITA', 'despesa': transacao.tipo === 'DESPESA'}">
+                      {{ transacao.tipo }}
+                    </span>
+                  </td>
+                  <td [ngStyle]="{'color': transacao.status === 'EFETIVADA' ? '#10b981' : '#f59e0b', 'font-weight': 'bold'}">
+                    {{ transacao.status }}
+                  </td>
+                  <td [ngClass]="{'positivo': transacao.tipo === 'RECEITA', 'negativo': transacao.tipo === 'DESPESA'}">
+                    {{ transacao.tipo === 'RECEITA' ? '+' : '-' }} {{ transacao.valor | currency:'BRL':'symbol':'1.2-2' }}
+                  </td>
+                  <td>
+                    <div class="action-buttons">
+                      <button class="btn-icon check" (click)="marcarComoPago(transacao)" title="Marcar como Pago/Pendente">
+                        {{ transacao.status === 'EFETIVADA' ? '✅' : '✔️' }}
+                      </button>
+                      <button class="btn-icon edit" (click)="editarTransacao(transacao)" title="Editar">
+                        ✏️
+                      </button>
+                      <button class="btn-icon delete" (click)="excluirTransacao(transacao.id)" title="Excluir">
+                        🗑️
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="loading">Nenhuma transação encontrada...</p>
+      }
+    </section>
+
+    <aside class="sidebar-grafico">
+      <div class="chart-card">
+        <h3>Visão Geral do Mês</h3>
+        <div class="canvas-wrapper">
+          <canvas id="canvasGrafico"></canvas>
+        </div>
+      </div>
+    </aside>
+
+  </div>
 </div>

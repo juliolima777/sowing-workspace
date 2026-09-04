@@ -1,3 +1,49 @@
+/* Estilos para a Navegação */
+.menu-principal, .nav-corredor {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #ffffff;
+  padding: 15px 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  margin-bottom: 25px;
+  border: 1px solid #e5e7eb;
+}
+
+.menu-links {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-menu, .btn-voltar {
+  background: #f3f4f6;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 8px;
+  color: #4b5563;
+  font-weight: bold;
+  cursor: pointer;
+  text-decoration: none;
+  transition: 0.2s;
+
+  &:hover { background: #e5e7eb; }
+  &.ativo { background: #3b82f6; color: white; } /* Azul para a tela atual */
+}
+
+.btn-logout {
+  background: #fee2e2;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 8px;
+  color: #991b1b;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+
+  &:hover { background: #fca5a5; }
+}
+
 /* --- CONTAINER PRINCIPAL --- */
 .dashboard-container {
   max-width: 1000px;
@@ -204,4 +250,53 @@
         &.edit:hover { background-color: #e0e7ff; }
       }
     }
+}
+/* --- ESTRUTURA LADO A LADO --- */
+.dashboard-grid {
+  display: grid;
+  /* Divide a tela: 1ª coluna ocupa o espaço restante (1fr), 2ª coluna tem tamanho fixo (320px) */
+  grid-template-columns: 1fr 320px;
+  gap: 20px;
+  align-items: start; /* Para que os blocos não estiquem um ao outro verticalmente */
+
+  /* Responsividade: Se a tela for pequena (tablet/celular), volta a empilhar um embaixo do outro */
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- ESTILO DO CARD DO GRÁFICO (BARRA LATERAL) --- */
+.sidebar-grafico {
+  .chart-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    border: 1px solid #e5e7eb;
+    text-align: center;
+    position: sticky; /* Opcional: Faz o gráfico ficar fixo na tela enquanto você desce a tabela */
+    top: 20px;
+
+    h3 {
+      margin-top: 0;
+      color: #34495e;
+      font-size: 1.1rem;
+      margin-bottom: 20px;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      height: 250px;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+  }
+}
+
+/* --- TABELA RESPONSIVA --- */
+/* Garante que a tabela não quebre o layout se houver muitas colunas */
+.table-responsive {
+  overflow-x: auto;
+  width: 100%;
 }
